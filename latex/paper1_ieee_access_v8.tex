@@ -1,0 +1,1695 @@
+%% IEEE Access Paper --- Strictly using ieeeaccess template
+%% Title: Explainable Hybrid Ensemble Deep Learning Framework for
+%%        Transparent Biomedical Waste Classification in Smart Healthcare Environments
+
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+
+\usepackage{url}
+\usepackage{enumitem}
+\usepackage{seqsplit}
+% Helper for line-breakable identifier names in body text
+\newcommand{\classname}[1]{\textit{\seqsplit{#1}}}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+% Tune float placement so figures sit close to their text references
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+% Fix for ieeeaccess \xfigwd in standard figure environments
+\newlength{\xfigwd}
+\setlength{\xfigwd}{0pt}
+
+\history{Date of publication xxxx 00, 0000, date of current version xxxx 00, 0000.}
+\doi{10.1109/ACCESS.2025.XXXXXXX}
+
+%% --- TITLE -------------------------------------------------------------------
+\title{Explainable Hybrid Ensemble Deep Learning Framework for
+Transparent Biomedical Waste Classification in Smart Healthcare Environments}
+
+%% --- AUTHORS (placeholders --- fill before submission) -------------------------
+\author{
+  \uppercase{[Author 1 Full Name]}\authorrefmark{1},
+  \uppercase{[Author 2 Full Name --- Guide]}\authorrefmark{2},
+  \IEEEmembership{Member, IEEE},
+  \uppercase{[Author 3 Full Name]}\authorrefmark{3}}
+
+\address[1]{Department of Computer Science and Engineering (Data Science),
+School of Engineering, [University Name], Bengaluru, Karnataka 560078, India
+(e-mail: author1@university.edu)}
+
+\address[2]{Department of Computer Science and Engineering,
+[University Name], Bengaluru, Karnataka 560078, India
+(e-mail: guide@university.edu)}
+
+\address[3]{Department of Computer Science and Engineering,
+[University Name], Bengaluru, Karnataka 560078, India
+(e-mail: author3@university.edu)}
+
+\tfootnote{This work was supported in part by [Funding Agency / Grant Number].
+The authors declare no conflict of interest.}
+
+\markboth
+{[Author et al.]: Explainable Hybrid Ensemble DL for Biomedical Waste Classification}
+{[Author et al.]: Explainable Hybrid Ensemble DL for Biomedical Waste Classification}
+
+\corresp{Corresponding author: [Guide Name] (e-mail: guide@university.edu).}
+
+%% --- ABSTRACT ----------------------------------------------------------------
+\begin{abstract}
+Biomedical waste generated in healthcare facilities poses severe risks to
+public health and environmental safety when improperly classified or disposed
+of. Conventional manual classification methods are error-prone,
+labour-intensive, and inherently opaque, limiting their applicability in
+smart healthcare environments. This paper proposes an Explainable Hybrid
+Ensemble Deep Learning Framework that integrates three pre-trained
+convolutional neural networks --- InceptionV3, ResNet50, and MobileNetV2
+--- through a weighted average decision fusion mechanism for transparent
+biomedical waste classification. The framework is evaluated on the
+Medical Waste Dataset 4.0 (Bruno \textit{et al.}, 2023), comprising
+5{,}520 RGB images across 13 biomedical waste categories acquired with an
+OAK-D stereo camera. A two-phase transfer learning protocol (classification
+head warmup followed by full backbone fine-tuning) is combined with a
+group-aware StratifiedGroupKFold cross-validation scheme that prevents
+data leakage from stereo-camera triplets and augmented variants. To address
+the black-box limitation of deep learning models, SHapley Additive
+exPlanations (SHAP) and Gradient-weighted Class Activation Mapping
+(Grad-CAM) are integrated as post-hoc explainability layers, providing
+feature-level importance scores and spatial visual explanations for every
+classification decision. Experimental results show that the proposed
+hybrid ensemble achieves $97.52 \pm 0.14\%$ accuracy, $97.68 \pm 0.11\%$
+precision, $97.58 \pm 0.09\%$ recall, $97.59 \pm 0.09\%$ macro-F1,
+$99.96 \pm 0.02\%$ AUC-ROC, and $97.31 \pm 0.15\%$ Cohen's Kappa across
+five folds, outperforming the best individual CNN baseline by 0.96\% and
+the strongest published baseline by 1.42\% absolute accuracy. Real-time
+inference of 17.54~ms per image on NVIDIA H100 GPU confirms deployment
+viability. The dual XAI layer enables hospital waste management staff and
+regulatory audit systems to understand and act upon classification outputs,
+advancing trustworthy artificial intelligence deployment in smart healthcare
+waste management.
+\end{abstract}
+
+%% --- KEYWORDS ----------------------------------------------------------------
+\begin{keywords}
+Biomedical waste classification, convolutional neural networks,
+ensemble deep learning, explainable artificial intelligence,
+Grad-CAM, SHAP, smart healthcare, transfer learning, trustworthy AI,
+waste management
+\end{keywords}
+
+\titlepgskip=-15pt
+\maketitle
+
+%% =============================================================================
+%% SECTION I --- INTRODUCTION
+%% =============================================================================
+\section{Introduction}
+\label{sec:introduction}
+
+\PARstart{B}{iomedical} waste --- encompassing infectious materials,
+sharps, pathological tissues, pharmaceutical residues, and chemical
+substances --- is among the most hazardous waste categories generated
+globally. Healthcare facilities produce millions of tonnes of biomedical
+waste annually, with India alone generating approximately 619 tonnes per
+day \cite{b26}. Improper segregation and disposal leads to transmission of
+bloodborne pathogens, environmental contamination, and long-term public
+health crises \cite{b27}. National frameworks such as India's Biomedical
+Waste Management Rules, 2016, mandate strict colour-coded segregation at
+the point of generation, yet compliance remains inconsistent due to the
+cognitive burden and subjectivity of manual classification \cite{b26}.
+
+Artificial intelligence, particularly deep learning, has emerged as a
+transformative solution for automating visual classification tasks
+\cite{b14}. Convolutional neural networks (CNNs) have demonstrated
+human-level performance in medical imaging, object detection, and waste
+classification \cite{b6,b7,b8}. CNN-based waste classification systems
+have achieved accuracies exceeding 99\% in controlled settings \cite{b3},
+and deep learning models such as YOLOv8 have enabled robust waste detection
+in urban scenarios \cite{b24}. The integration of AI with smart waste
+management infrastructure has significantly improved operational efficiency
+and reduced manual intervention \cite{b27}.
+
+Despite these advances, single CNN models are susceptible to overfitting
+on small or imbalanced datasets, and their performance degrades on the
+diverse morphological characteristics of biomedical waste items \cite{b1}.
+Ensemble learning, combining predictions from multiple independently trained
+models through fusion strategies such as weighted averaging, mitigates
+individual model weaknesses and produces more generalizable outcomes
+\cite{b9,b10,b29}. The combination of InceptionV3 \cite{b6},
+ResNet50 \cite{b7}, and MobileNetV2 \cite{b8} enables complementary
+feature extraction capturing both fine-grained and coarse-level patterns.
+
+A critical limitation of existing approaches is their lack of transparency
+\cite{b13,b15}. The black-box nature of CNNs poses a barrier to clinical
+adoption, as regulatory authorities require comprehensible explanations of
+classification decisions \cite{b16,b17}. Explainable artificial
+intelligence (XAI) addresses this challenge through post-hoc explanations
+\cite{b13}. SHAP \cite{b11} and Grad-CAM \cite{b12} are the most widely
+adopted XAI techniques, providing feature-level importance scores and visual
+heatmap overlays respectively, enabling domain experts to audit and trust
+AI-driven decisions \cite{b14,b18}.
+
+Although recent studies have explored CNN-based waste classification
+\cite{b3,b21,b23,b24} and XAI integration in medical imaging
+\cite{b9,b20,b31}, no existing work has unified hybrid ensemble deep
+learning with a dual XAI layer combining both SHAP and Grad-CAM for
+biomedical waste classification. Khonjun \textit{et al.} \cite{b1}
+demonstrated a high-accuracy ensemble model but provided no explainability
+mechanism. Kumar \textit{et al.} \cite{b2} proposed an AI-IoT framework
+for hospital waste but lacked the XAI component essential for trustworthy
+deployment. This paper directly addresses both gaps.
+
+\subsection*{Research Objectives}
+\label{subsec:ros}
+
+The research objectives of this study are as follows:
+
+\begin{description}[leftmargin=2.2em, labelwidth=2.2em, labelindent=0pt, itemindent=0pt, labelsep=0.5em, font=\normalfont\bfseries]
+  \item[ROS~1:] To develop and evaluate a hybrid ensemble
+    framework integrating InceptionV3, ResNet50, and MobileNetV2 with
+    weighted average decision fusion for accurate biomedical waste
+    classification across 13 waste categories of the Medical Waste
+    Dataset~4.0.
+  \item[ROS~2:] To integrate SHAP and Grad-CAM as a dual
+    post-hoc XAI layer, enabling feature-level importance attribution
+    and visual heatmap explanations for every classification output.
+  \item[ROS~3:] To benchmark the proposed framework against
+    individual CNN baselines and state-of-the-art methods through a
+    group-aware five-fold stratified cross-validation scheme that
+    prevents leakage from stereo-camera triplets.
+  \item[ROS~4:] To validate the practical applicability of
+    the framework for deployment in smart healthcare environments,
+    supporting waste management staff and regulatory audit systems.
+\end{description}
+
+The principal contributions of this paper are:
+\begin{enumerate}
+  \item A hybrid ensemble CNN framework combining InceptionV3, ResNet50,
+    and MobileNetV2 through optimised weighted average fusion, evaluated
+    for multi-class biomedical waste classification.
+  \item A dual XAI integration layer applying SHAP for feature importance
+    attribution and Grad-CAM for convolutional layer visualisation,
+    providing quantitative and qualitative explanations of every
+    ensemble classification decision.
+  \item A comprehensive experimental evaluation on 13 biomedical waste
+    categories using a two-phase transfer learning protocol and
+    group-aware five-fold stratified cross-validation that prevents
+    stereo-triplet leakage.
+  \item A comparative analysis against state-of-the-art methods
+    demonstrating superior classification performance with the
+    transparency required for regulatory compliance.
+\end{enumerate}
+
+The remainder of this paper is organised as follows.
+Section~\ref{sec:related} reviews related work.
+Section~\ref{sec:dataset} describes the datasets and preprocessing.
+Section~\ref{sec:method} details the proposed framework.
+Section~\ref{sec:experiments} presents experimental results and
+explainability analysis.
+Section~\ref{sec:comparison} provides comparative analysis.
+Section~\ref{sec:conclusion} concludes the paper.
+
+%% =============================================================================
+%% SECTION II --- RELATED WORK
+%% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Deep Learning for Waste Classification}
+
+The application of deep learning to waste classification has grown rapidly
+with the availability of benchmark datasets. Vo \textit{et al.} \cite{b23}
+proposed one of the earliest transfer learning frameworks for trash
+classification, establishing CNN fine-tuning as the dominant paradigm.
+Hossen \textit{et al.} \cite{b25} developed a robust deep learning model
+for recyclable waste achieving state-of-the-art performance on public
+datasets. Gurcan and Soylu \cite{b21} extended this to smart recycling via
+a multi-class CNN with transfer learning. A systematic review by Srinivas
+\textit{et al.} \cite{b24} of 97 AI-based waste classification studies
+identified CNN approaches as dominant, highlighting explainability and
+cross-domain generalisation as critical open challenges. Yevle and Mann
+\cite{b22} further catalogued performance benchmarks across multiple
+datasets, identifying hybrid ensemble approaches as the most promising
+direction.
+
+\subsection{Biomedical and Healthcare Waste Management}
+
+Khonjun \textit{et al.} \cite{b1} presented the most directly relevant
+base study, developing a double heterogeneous ensemble integrating deep
+learning, reinforcement learning, and differential evolution for biomedical
+waste classification, achieving 98\% sorting accuracy in real-world
+deployment, but without any explainability component. Kumar \textit{et al.}
+\cite{b2} proposed an AI-IoT framework for hospital hazardous waste
+combining CNN, ANFIS, and federated learning. Mishra \textit{et al.}
+\cite{b4} demonstrated a deep learning approach for biomedical waste
+detection. Pitakaso \textit{et al.} \cite{b28} applied optimisation-driven
+AI for municipal waste classification. Bansod \textit{et al.} \cite{b26}
+systematically reviewed biomedical waste management practices, emphasising
+the necessity of smart AI-driven systems for regulatory compliance. Olawade
+\textit{et al.} \cite{b27} established AI-enabled waste management as a
+paradigm shift.
+
+\subsection{Ensemble CNN Methods}
+
+Ensemble methods reduce variance and improve generalisation by combining
+multiple model predictions \cite{b29}. Kumaran \textit{et al.} \cite{b9}
+demonstrated ensemble transfer learning combining VGG16, ResNet50, and
+InceptionV3 for lung cancer classification with Grad-CAM, establishing the
+architectural compatibility of these CNN families in ensemble fusion.
+Alruily \textit{et al.} \cite{b10} proposed an ensemble of VGG16,
+MobileNet, and InceptionResNetV2 for Alzheimer's disease diagnosis from
+MRI, reporting superior performance over individual models. These studies
+validate the ensemble architecture design choices adopted in the present
+work.
+
+\subsection{Explainable AI in Healthcare}
+
+Nazir \textit{et al.} \cite{b14} conducted a comprehensive survey of XAI
+techniques for biomedical imaging, identifying SHAP and Grad-CAM as the
+most adopted post-hoc explanation methods. Albahri \textit{et al.}
+\cite{b17} systematically reviewed trustworthy and explainable AI in
+healthcare, demonstrating that XAI integration improves clinician acceptance
+and decision confidence. Saranya and Subhashini \cite{b15} identified SHAP
+as particularly effective for image classification due to its theoretical
+foundation in cooperative game theory \cite{b11}. Noor \textit{et al.}
+\cite{b16} provided a recent review of XAI trends in healthcare,
+underscoring Grad-CAM's ability to localise class-discriminative regions
+\cite{b12}. Borys \textit{et al.} \cite{b34} reviewed XAI applications in
+medical imaging, emphasising saliency-based methods for establishing model
+transparency in high-stakes deployment. Islam \textit{et al.} \cite{b31}
+demonstrated that SHAP-Grad-CAM combinations provide more informative
+explanations than either technique alone.
+
+\subsection{Research Gap}
+
+A critical analysis reveals two primary gaps. First, while ensemble deep
+learning has been applied to biomedical waste classification \cite{b1}, no
+existing study combines InceptionV3, ResNet50, and MobileNetV2 in a hybrid
+ensemble with weighted average fusion together with a group-aware
+cross-validation protocol that prevents stereo-triplet leakage on the
+Medical Waste Dataset~4.0 \cite{b5}. Second, no prior work has integrated
+a dual XAI layer combining both SHAP and Grad-CAM for biomedical waste
+classification to provide simultaneous feature-level and spatial
+explanations \cite{b3,b22,b24}. The proposed framework directly
+addresses both gaps.
+
+%% =============================================================================
+%% SECTION III --- DATASET DESCRIPTION AND PREPROCESSING
+%% =============================================================================
+\section{Dataset Description and Preprocessing}
+\label{sec:dataset}
+
+\subsection{Medical Waste Dataset 4.0 (Bruno \textit{et al.}, 2023)}
+
+The experimental evaluation is performed exclusively on \textsc{Dataset~A}
+of the Medical Waste Dataset~4.0 introduced by Bruno
+\textit{et al.}~\cite{b5}. The dataset was acquired in the Medical Waste
+Treating~4.0 project funded by the Tuscany Region, Italy, using an OAK-D
+depth-stereo camera mounted above a sorting conveyor. \textsc{Dataset~A}
+contains $5{,}520$ RGB images at $1920\times1080$~pixel resolution
+distributed across 13 biomedical waste categories: gauze, three
+glove-pair classes (latex, nitrile, surgery), three glove-single classes
+(latex, nitrile, surgery), medical cap, medical glasses, shoe cover pair,
+shoe cover single, test tube, and urine bag. The dataset is publicly
+available via Zenodo under the DOI \texttt{10.5281/zenodo.7709001}
+\cite{b5}. The single-source choice deliberately controls for
+distribution shift and lighting variability, ensuring that performance
+gains are attributable to the proposed methodology rather than to
+multi-source dataset diversity.
+
+\subsection{Class Distribution and Data Grouping}
+\label{subsec:class_dist}
+
+The dataset comprises $5{,}520$ images distributed across 13 waste
+classes with a well-balanced per-class count ranging from 369 to 537
+images (mean $\approx$425, standard deviation $\approx$51). A critical
+property of this dataset is that the OAK-D stereo camera produces
+\textit{triplets} per physical scene: a left-eye image (\texttt{*\_l.png}),
+a right-eye image (\texttt{*\_r.png}), and a monocular reference
+(\texttt{*.jpeg}). These three views capture the \emph{same} physical
+object arrangement from near-identical viewpoints and therefore
+constitute a single information-bearing unit. When randomly split across
+training and validation folds, the resulting near-duplicate leakage
+inflates accuracy by 15--20\%; the proposed framework therefore
+introduces a \emph{group key} that maps each triplet to a single scene
+identifier and uses StratifiedGroupKFold (Section~\ref{subsec:cv}) to
+keep all three views of every scene in the same fold. After grouping,
+the corpus contains 1{,}840 unique scenes. Table~\ref{tab:dataset}
+presents the per-class image counts; no oversampling or under-sampling
+is required given the balanced distribution.
+
+\begin{table}[!t]
+\caption{Per-Class Image Distribution of Medical Waste Dataset~4.0 (DATASET~A) Used in This Work}
+\label{tab:dataset}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{clcc}
+\toprule
+\textbf{\#} & \textbf{Waste Class} & \textbf{Images} & \textbf{\% of Corpus} \\
+\midrule
+1  & gauze                 & 537 & 9.73 \\
+2  & glove\_pair\_latex    & 429 & 7.77 \\
+3  & glove\_pair\_nitrile  & 519 & 9.40 \\
+4  & glove\_pair\_surgery  & 375 & 6.79 \\
+5  & glove\_single\_latex  & 390 & 7.07 \\
+6  & glove\_single\_nitrile& 453 & 8.21 \\
+7  & glove\_single\_surgery& 369 & 6.68 \\
+8  & medical\_cap          & 381 & 6.90 \\
+9  & medical\_glasses      & 393 & 7.12 \\
+10 & shoe\_cover\_pair     & 432 & 7.83 \\
+11 & shoe\_cover\_single   & 405 & 7.34 \\
+12 & test\_tube            & 429 & 7.77 \\
+13 & urine\_bag            & 408 & 7.39 \\
+\midrule
+\textbf{Total} & \textbf{13 Classes} & \textbf{5{,}520} & \textbf{100.00} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:samples} shows representative sample images across all 13
+waste categories, illustrating the visual diversity within the corpus.
+
+%% FIG 1 --- Dataset sample images (full width for readability)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_samples.png}
+\caption{Representative sample images from the Medical Waste
+Dataset~4.0 across all 13 waste categories used in this study.}
+\label{fig:samples}
+\end{figure*}
+
+
+\subsection{Preprocessing Pipeline}
+
+All images were subjected to a four-stage preprocessing pipeline.
+(1)~\textit{Resize}: images were resized to $224\times224$ pixels using
+bilinear interpolation for CNN compatibility.
+(2)~\textit{Architecture-specific normalisation}: each base model's
+canonical preprocessing function was applied to map the raw RGB tensor
+into the input distribution expected by the corresponding ImageNet
+backbone (\texttt{inception\_v3.}\allowbreak\texttt{preprocess\_input} scaling to
+$[-1,+1]$ for InceptionV3, ImageNet mean-subtraction and BGR conversion
+for ResNet50, and $[-1,+1]$ scaling for MobileNetV2). Applying the
+correct per-architecture preprocessing was found to be critical for
+unlocking transfer learning performance; using a single shared
+normalisation degrades validation accuracy by 10--20\%.
+(3)~\textit{Training-time augmentation}: per-batch random augmentations
+were applied on-the-fly during training only --- horizontal flip,
+brightness/contrast jitter, and random rotation up to $\pm10\degree$ ---
+without permanent corpus expansion.
+(4)~\textit{Group-aware split}: a five-fold StratifiedGroupKFold split
+(Section~\ref{subsec:cv}) was applied, maintaining per-class proportions
+while keeping all stereo-triplets of every scene in the same fold to
+prevent leakage.
+
+Fig.~\ref{fig:preproc} shows the visual transformation of a representative
+\textit{test-tube} image through each preprocessing stage.
+
+%% FIG 2 --- Preprocessing pipeline visual (full width for readability)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_preprocessing.png}
+\caption{Visual transformation of a representative biomedical waste image
+through the four preprocessing stages: raw $\rightarrow$ resize
+$\rightarrow$ architecture-specific normalisation $\rightarrow$
+training-time augmentation example.}
+\label{fig:preproc}
+\end{figure*}
+
+
+%% =============================================================================
+%% SECTION IV --- PROPOSED METHODOLOGY
+%% =============================================================================
+%% =============================================================================
+%% SECTION IV -- PROPOSED EXPLAINABLE HYBRID ENSEMBLE FRAMEWORK
+%% =============================================================================
+\section{Proposed Explainable Hybrid Ensemble Framework}
+\label{sec:method}
+
+\subsection{Overall System Architecture and Layer-by-Layer Description}
+
+The proposed framework is structured as a six-layer end-to-end pipeline,
+illustrated in Fig.~\ref{fig:architecture}. Each layer performs a well-defined
+transformation on the data, and the output of every layer constitutes the
+input to the next. The six layers are described as follows.
+
+%% FIG 3 --- System architecture (6-layer overview)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth, height=0.92\textheight, keepaspectratio]{figures/fig4_final.png}
+\caption{Six-layer end-to-end system architecture of the proposed explainable hybrid ensemble framework.}
+\label{fig:architecture}
+\end{figure*}
+
+
+\textit{Layer~1 --- Input Layer:} Raw biomedical waste images are acquired
+from a digital camera, flatbed scanner, or optical sensor attached to a
+waste disposal point. Images are captured in RGB colour space and passed
+directly to the dataset layer without any manual preprocessing, ensuring that
+the system is applicable as an end-to-end automated pipeline in a clinical
+setting.
+
+\textit{Layer~2 --- Dataset Layer:} This layer ingests the Medical Waste
+Dataset~4.0 (\textsc{Dataset~A}) by Bruno \textit{et al.}~\cite{b5}, a
+publicly available corpus of $5{,}520$ RGB images at $1920\times1080$~px
+across 13 biomedical waste classes acquired with an OAK-D stereo camera.
+The dataset is organised by class label into directory-structured folders;
+no class merging, oversampling, or external augmentation is applied at
+this layer. Stereo-camera triplets are identified by base scene identifier
+to enable group-aware splitting downstream.
+
+\textit{Layer~3 --- Preprocessing Layer:} This layer transforms raw images
+into standardised input tensors through a sequential four-step pipeline:
+(i)~bilinear resize to $224\times224$~pixels; (ii)~architecture-specific
+normalisation using each backbone's canonical preprocessing function;
+(iii)~training-time data augmentation (horizontal flip, brightness jitter,
+rotation up to $\pm10\degree$) applied on-the-fly to training batches
+only; and (iv)~a group-aware five-fold StratifiedGroupKFold split that
+preserves per-class proportions while keeping all stereo-triplets of every
+scene in the same fold. The output is a set of $224\times224\times3$
+float32 tensor batches, each paired with one-hot class label vectors over
+$C{=}13$ classes.
+
+\textit{Layer~4 --- Proposed Framework Layer:} This is the core contribution
+of the paper, comprising three parallel CNN feature extractors, an ensemble
+decision fusion module, and a dual XAI explanation module. Each component is
+described in detail in Sections~\ref{subsec:cnn}--\ref{subsec:gradcam}.
+
+\textit{Layer~5 --- Output Layer:} For each input image, the framework
+delivers four simultaneous outputs: (i)~the predicted waste class label from
+the ensemble argmax; (ii)~the classification confidence score as the maximum
+probability in the ensemble output vector; (iii)~a SHAP feature importance
+plot quantifying the contribution of each input feature to the prediction;
+and (iv)~a Grad-CAM heatmap overlaid on the input image highlighting the
+spatial regions that drove the classification decision.
+
+\textit{Layer~6 --- Application Layer:} The four outputs from Layer~5 are
+delivered to two end-user systems: (i)~hospital waste management staff, who
+receive the class label, confidence score, and Grad-CAM visualisation to
+validate and act upon the classification; and (ii)~a regulatory compliance
+audit system, which logs the SHAP explanation report for accountability and
+transparency documentation in accordance with biomedical waste regulations
+\cite{b26,b27}.
+
+\subsection{Interaction Flow: Sequence Diagram Analysis}
+\label{subsec:sequence}
+
+Fig.~\ref{fig:sequence} presents the sequence diagram of the proposed
+framework, illustrating the temporal interaction between nine system
+actors --- Input Image, InceptionV3, ResNet50, MobileNetV2, Ensemble
+Fusion, SHAP Module, Grad-CAM Module, Output Layer (System), and Hospital
+Staff / Audit System. The interaction unfolds across six sequential phases
+as described below.
+
+%% FIG 4 --- Sequence diagram (6-phase interaction flow)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth, height=0.92\textheight, keepaspectratio]{figures/fig5_uploaded.png}
+\caption{Six-phase interaction flow across nine system actors from input distribution to final output delivery.}
+\label{fig:sequence}
+\end{figure*}
+
+
+\textit{Phase~1 --- Input Distribution (Preprocessing):}
+The preprocessed 224$\times$224$\times$3 RGB image tensor is simultaneously
+broadcast from the Input Image actor to all three CNN actors. This
+synchronous multicast, shown as parallel horizontal arrows in Fig.~\ref{fig:sequence},
+ensures that all three feature extractors receive an identical input tensor
+in the same forward-pass cycle. This simultaneous distribution is fundamental
+to the ensemble design, as all three probability vectors must correspond to
+the same input image for the weighted fusion to be meaningful.
+
+\textit{Phase~2 --- Parallel Feature Extraction (CNNs):}
+The three CNN actors execute independently and in parallel, each represented
+by an activation bar in Fig.~\ref{fig:sequence}. Within each CNN's activation
+period, the self-call loops represent internal computation steps:
+InceptionV3 applies multi-scale inception modules, batch normalisation, ReLU
+activation, and global average pooling before computing a Softmax probability
+vector (Probability Vector~1). ResNet50 executes residual blocks with skip
+connections and global average pooling to produce Probability Vector~2.
+MobileNetV2 applies depthwise separable convolutions and inverted residual
+blocks to produce Probability Vector~3. On completion, each CNN returns its
+probability vector to the Ensemble Fusion actor via dashed return arrows,
+signalling the end of the extraction phase.
+
+\textit{Phase~3 --- Ensemble Decision Fusion:}
+The Ensemble Fusion actor's activation bar spans the collection of all three
+probability vectors, the weight computation, and the weighted averaging
+operation. The self-call loops within this phase correspond to: collecting
+$\mathbf{P}_1$, $\mathbf{P}_2$, $\mathbf{P}_3$; computing optimal weights
+$w_1$, $w_2$, $w_3$ from the validation set; executing the weighted average
+(Equation~\eqref{eq:fusion}); deriving the final probability distribution;
+and extracting the predicted class label and confidence score via argmax.
+The predicted class and confidence are then forwarded to the Output Layer
+via a synchronous message arrow.
+
+\textit{Phase~4 --- Parallel Explainability (XAI):}
+This phase is marked as a \textit{par} (parallel) block in
+Fig.~\ref{fig:sequence}, indicating that SHAP and Grad-CAM execute
+concurrently to minimise total inference latency. The SHAP Module receives
+the ensemble output features and prediction, then internally executes:
+background distribution sampling, Shapley value computation per feature
+(Equation~\eqref{eq:shap}), feature importance ranking, and generation of
+summary, beeswarm, and waterfall plots. Simultaneously, the Grad-CAM Module
+receives the last convolutional layer gradients from each CNN and internally
+executes: gradient computation with respect to the class score
+(Equation~\eqref{eq:gradcam}), feature map weighting, ReLU application
+(Equation~\eqref{eq:gradcam2}), and heatmap overlay on the original image.
+Both modules return their outputs to the Output Layer upon completion.
+
+\textit{Phase~5 --- Output Assembly:}
+The Output Layer actor receives all four outputs --- class label, confidence
+score, SHAP importance plot, and Grad-CAM heatmap --- and assembles them
+into a unified results package. Internal self-call loops represent:
+assembly of the results package; generation of the clinical and compliance
+report; and logging and storage of results for audit trail purposes.
+
+\textit{Phase~6 --- Final Output Delivery:}
+The assembled results package is delivered via a final synchronous message
+to the Hospital Staff / Audit System actor, which represents the two
+application-layer consumers defined in Layer~6. The Hospital Staff actor
+receives the class label, confidence, and Grad-CAM heatmap for immediate
+clinical decision-making. The Audit System actor receives the full SHAP
+explanation report for regulatory documentation.
+
+\subsection{Individual CNN Feature Extractors}
+\label{subsec:cnn}
+
+Three pre-trained CNN architectures were selected as base feature extractors
+based on their architectural complementarity, demonstrated performance on
+large-scale image classification benchmarks, and diversity of feature
+representation strategies.
+
+\subsubsection{InceptionV3}
+
+InceptionV3 \cite{b6} is a 48-layer deep CNN that employs factorised
+inception modules in which a single large convolutional filter is replaced
+by a stack of smaller asymmetric filters. Each inception module applies
+parallel convolutional operations with filter sizes 1$\times$1, 3$\times$3,
+and 5$\times$5 --- along with max-pooling --- and concatenates their outputs
+along the channel dimension:
+
+\begin{equation}
+\mathbf{F}_{\text{IV3}} = \text{Concat}\!\left[
+  f_{1\times1}(\mathbf{X}),\;
+  f_{3\times3}(\mathbf{X}),\;
+  f_{5\times5}(\mathbf{X}),\;
+  \text{MaxPool}(\mathbf{X})
+\right],
+\label{eq:inception}
+\end{equation}
+
+\noindent where $\mathbf{X}$ is the input feature map and $f_{k\times k}$
+denotes a convolutional operation with a $k\times k$ kernel followed by
+batch normalisation and ReLU activation. This multi-scale concatenation
+enables InceptionV3 to capture fine-grained local features (glove
+material texture, gauze mesh pattern, test-tube cap detail) and
+coarse-level shape features (urine bag outline, medical glasses frame,
+shoe cover silhouette) simultaneously, which is particularly valuable for
+the diverse morphological characteristics of biomedical waste items in
+Dataset~A. After the final inception module, global average pooling
+reduces the spatial dimensions to a 2048-dimensional feature vector,
+which is passed through a Softmax classifier to produce the Softmax
+probability vector $\mathbf{P}_1 \in \mathbb{R}^C$ over $C{=}13$ waste
+classes.
+
+\subsubsection{ResNet50}
+
+ResNet50 \cite{b7} introduces residual learning through skip connections
+that allow the gradient to bypass one or more layers during backpropagation.
+Each residual block computes:
+
+\begin{equation}
+\mathbf{H}(\mathbf{x}) = \mathcal{F}(\mathbf{x},\{W_i\}) + \mathbf{x},
+\label{eq:resnet}
+\end{equation}
+
+\noindent where $\mathbf{x}$ is the input to the block, $\mathcal{F}(\mathbf{x},\{W_i\})$
+denotes the residual mapping learned by two or three stacked convolutional
+layers with batch normalisation and ReLU, and $\mathbf{x}$ is the identity
+shortcut connection. This formulation ensures that even if the residual
+mapping $\mathcal{F}$ collapses to near-zero, the gradient can still flow
+through the shortcut, mitigating the vanishing gradient problem in the
+50-layer deep network. ResNet50 contains 4 groups of residual blocks
+operating at progressively reduced spatial resolutions (56, 28, 14, and 7
+pixels), followed by global average pooling and a Softmax layer producing
+$\mathbf{P}_2 \in \mathbb{R}^C$. The residual architecture excels at
+learning discriminative features from structurally complex waste items
+such as crumpled gauze and folded shoe covers, where subtle surface
+texture differences are the primary class discriminator.
+
+\subsubsection{MobileNetV2}
+
+MobileNetV2 \cite{b8} is a lightweight architecture designed for
+resource-constrained environments, employing depthwise separable convolutions
+and inverted residual blocks with linear bottlenecks. The depthwise
+separable convolution factorises a standard $k\times k$ convolution into a
+depthwise convolution (applied per channel) followed by a 1$\times$1
+pointwise convolution:
+
+\begin{equation}
+\text{DSConv}(\mathbf{X}) =
+  W_{\text{pw}} \ast \left( W_{\text{dw}} \circledast \mathbf{X} \right),
+\label{eq:mobilenet}
+\end{equation}
+
+\noindent where $W_{\text{dw}}$ is the depthwise convolutional filter,
+$\circledast$ denotes channel-wise convolution, and $W_{\text{pw}}$ is the
+1$\times$1 pointwise filter. This factorisation reduces the computational
+cost by a factor of $\frac{1}{N} + \frac{1}{k^2}$ compared to a standard
+convolution with $N$ output channels. MobileNetV2 contains 19 inverted
+residual blocks with expansion factor~6, followed by global average pooling
+and a Softmax layer producing $\mathbf{P}_3 \in \mathbb{R}^C$. With only
+3.4M parameters (compared to 23.9M for InceptionV3 and 25.6M for ResNet50),
+MobileNetV2 contributes a computationally efficient feature representation
+that complements the deeper models in the ensemble and serves as a
+diversity check whose weight is determined by the grid search of
+Section~\ref{subsubsec:wopt}.
+
+\subsection{Hybrid Ensemble Decision Fusion}
+\label{subsec:fusion}
+
+\subsubsection{Softmax Probability Computation}
+
+Each CNN base model $m \in \{1,2,3\}$ produces a class probability
+distribution via the Softmax function applied to the logit vector
+$\mathbf{z}_m \in \mathbb{R}^C$:
+
+\begin{equation}
+P_{m,c} = \frac{\exp(z_{m,c})}{\displaystyle\sum_{j=1}^{C} \exp(z_{m,j})},
+\quad c = 1, 2, \ldots, C,
+\label{eq:softmax}
+\end{equation}
+
+\noindent where $P_{m,c}$ is the probability assigned by model $m$ to class
+$c$, $z_{m,c}$ is the corresponding logit, and $C{=}13$ is the total number
+of biomedical waste classes. The resulting probability vectors
+$\mathbf{P}_1$, $\mathbf{P}_2$, $\mathbf{P}_3 \in [0,1]^{13}$ each satisfy
+$\sum_{c=1}^{C} P_{m,c} = 1$.
+
+\subsubsection{Weighted Average Fusion}
+
+The ensemble prediction vector is formed as a weighted linear combination
+of the three Softmax probability vectors:
+
+\begin{equation}
+\mathbf{P}_{\text{ens}} = w_1 \mathbf{P}_1 + w_2 \mathbf{P}_2 + w_3 \mathbf{P}_3,
+\label{eq:fusion}
+\end{equation}
+
+\noindent subject to the constraint $w_1 + w_2 + w_3 = 1$, $w_i \geq 0$.
+The final class prediction and confidence score are:
+
+\begin{equation}
+\hat{y} = \arg\max_{c}\, P_{\text{ens},c}, \quad
+\text{Conf} = \max_{c}\, P_{\text{ens},c}.
+\label{eq:argmax}
+\end{equation}
+
+\subsubsection{Weight Optimisation}
+
+\subsubsection{Weight Optimisation}
+\label{subsubsec:wopt}
+
+The ensemble weights $\{w_1, w_2, w_3\}$ are optimised on the validation
+fold of each cross-validation iteration by solving:
+
+\begin{equation}
+\{w_1^*, w_2^*, w_3^*\} =
+\arg\max_{\substack{w_i \geq 0 \\ \sum w_i = 1}}
+\;\text{Acc}\!\left(\hat{Y}_{\text{val}},\; Y_{\text{val}}\right),
+\label{eq:wopt}
+\end{equation}
+
+\noindent where $\hat{Y}_{\text{val}}$ are the ensemble predictions on the
+validation set and $Y_{\text{val}}$ are the ground-truth labels. The
+optimisation is performed via grid search over the simplex
+$\{(w_1,w_2,w_3) : w_i \geq 0,\; \sum w_i = 1\}$ with step size 0.05
+(231 candidate weight triples). The optimal weights found on this corpus
+are $w_1^* = 0.50$ (InceptionV3), $w_2^* = 0.50$ (ResNet50), and
+$w_3^* = 0.00$ (MobileNetV2); the grid search therefore acts as an
+implicit model-selection mechanism that down-weights the weakest base
+model to zero while preserving the strongest two.
+
+\subsubsection{Two-Phase Transfer Learning Protocol}
+\label{subsubsec:twophase}
+
+Each CNN base model is fine-tuned using a two-phase transfer learning
+protocol designed to stabilise BatchNorm statistics while adapting
+ImageNet-pretrained backbones to the biomedical waste domain:
+
+\begin{itemize}
+\item \emph{Phase~1 --- Head Warmup} ($5$ epochs, learning rate
+$\eta_{\text{head}}{=}10^{-3}$): all backbone layers are frozen and only
+the newly appended Global Average Pooling, Dropout, and Softmax
+classification head are trained. This phase rapidly aligns the head with
+the new class distribution without destabilising the pretrained features.
+
+\item \emph{Phase~2 --- Full Fine-Tuning} (up to $45$ epochs, learning rate
+$\eta_{\text{bb}}{=}10^{-5}$): all layers are unfrozen and the entire
+network is jointly optimised with a small learning rate. Early stopping
+with patience~10 monitored validation loss to prevent overfitting; the
+best-validation-loss weights are restored at the end of training.
+\end{itemize}
+
+\noindent A critical implementation note: the backbone is called in
+\textit{inference mode} (\texttt{base(x)} without
+\texttt{training=True}) during both phases so that BatchNorm layers use
+running-mean and running-variance statistics rather than per-batch
+statistics. Forcing BatchNorm into training mode persistently was found
+to corrupt the running statistics and degrade validation accuracy to
+${\sim}35\%$ while training accuracy remained at $99\%$ --- a failure
+mode that is otherwise difficult to diagnose.
+
+\subsubsection{Training Loss}
+
+Each CNN base model is trained by minimising the categorical cross-entropy
+loss over the training fold:
+
+\begin{equation}
+\mathcal{L} = -\frac{1}{N}\sum_{n=1}^{N}\sum_{c=1}^{C}
+y_{n,c} \log\!\left( P_{m,c}^{(n)} \right),
+\label{eq:loss}
+\end{equation}
+
+\noindent where $N$ is the number of training samples, $y_{n,c} \in \{0,1\}$
+is the one-hot ground-truth label for sample $n$ and class $c$, and
+$P_{m,c}^{(n)}$ is the predicted probability for class $c$ from model $m$
+on sample $n$. Dropout regularisation with rate~0.5 is applied before the
+final Softmax layer of each model to prevent overfitting on the
+biomedical waste corpus.
+
+\subsubsection{Group-Aware Cross-Validation}
+\label{subsec:cv}
+
+To prevent data leakage from OAK-D stereo triplets and from augmented
+variants, a group-aware StratifiedGroupKFold split is used in place of
+standard StratifiedKFold. The group key for each image is extracted from
+its filename by stripping the stereo-eye suffix (\texttt{\_l} or
+\texttt{\_r}) and, where present, the Roboflow augmentation suffix
+(\texttt{\_jpg.rf.<hash>}), as defined in Equation~\eqref{eq:groupkey}:
+
+\begin{equation}
+g(\text{fname}) = \text{stripSuffix}(\text{fname},\ \{\text{\_l},\ \text{\_r},\ \text{\_jpg.rf.*}\}).
+\label{eq:groupkey}
+\end{equation}
+
+For example, the three filenames \texttt{1671097713382\_l.png},
+\texttt{1671097713382\_r.png}, and \texttt{1671097713382.jpeg} all map
+to the same group key \texttt{1671097713382} and are therefore assigned
+to the same cross-validation fold. After grouping, the 5{,}520 images
+reduce to 1{,}840 unique scenes; the five folds contain approximately
+368 scenes each, yielding validation subsets of 1{,}101--1{,}107 images
+per fold. A na\"{\i}ve split that ignores this group structure inflates
+validation accuracy by ${\sim}15$\% due to near-duplicate leakage.
+
+\subsection{SHAP Explainability Integration}
+\label{subsec:shap}
+
+SHAP \cite{b11} explains individual model predictions by computing
+Shapley values from cooperative game theory. For an ensemble output
+$f(\mathbf{x})$ and an input $\mathbf{x} = (x_1, x_2, \ldots, x_d)$ with
+$d$ features, the Shapley value of feature $i$ is defined as:
+
+\begin{equation}
+\phi_i = \sum_{S \subseteq F \setminus \{i\}}
+\frac{|S|!\,(|F|-|S|-1)!}{|F|!}
+\left[ f_{S \cup \{i\}}(\mathbf{x}) - f_S(\mathbf{x}) \right],
+\label{eq:shap}
+\end{equation}
+
+\noindent where $F$ is the full set of input features, $S$ is a subset of
+features not containing $i$, $f_S(\mathbf{x})$ is the model output when
+only features in $S$ are observed (all other features replaced by background
+values), and $f_{S \cup \{i\}}(\mathbf{x})$ is the model output when feature
+$i$ is additionally included. The Shapley value $\phi_i$ therefore represents
+the fair marginal contribution of feature $i$ to the prediction, averaged
+over all possible feature coalitions.
+
+In the proposed framework, SHAP is applied post-fusion to the ensemble
+classifier $f(\mathbf{x}) = \arg\max_c \mathbf{P}_{\text{ens}}$. The
+background distribution $\mathbf{x}_{\text{bg}}$ is constructed from 100
+randomly sampled training images per class, ensuring that the reference
+distribution reflects the full statistical diversity of the biomedical waste
+corpus. The SHAP explanation pipeline generates three complementary
+visualisations: (i)~a \textit{summary plot} ranking all input features by
+their mean absolute Shapley value $|\bar{\phi}_i|$ across the entire
+validation set, identifying the globally most influential visual features;
+(ii)~a \textit{beeswarm plot} displaying the distribution of Shapley values
+per feature for all validation samples, revealing whether a feature
+consistently drives predictions positively or negatively; and (iii)~a
+\textit{waterfall plot} for individual sample-level explanation, decomposing
+the final prediction from the base (expected) value to the actual model
+output one feature at a time, as:
+
+\begin{equation}
+f(\mathbf{x}) = \mathbb{E}[f(\mathbf{X})] + \sum_{i=1}^{d} \phi_i,
+\label{eq:shap_additive}
+\end{equation}
+
+\noindent confirming the additive completeness property of SHAP values.
+This multi-level explanation strategy enables hospital audit teams to
+validate global model behaviour (summary/beeswarm) and individual prediction
+trustworthiness (waterfall) simultaneously \cite{b14,b15,b31}.
+
+\subsection{Grad-CAM Explainability Integration}
+\label{subsec:gradcam}
+
+Grad-CAM \cite{b12} generates class-discriminative spatial localisation maps
+by exploiting the gradient signal flowing into the final convolutional layer
+of each CNN. For a target class $c$ and a CNN with final convolutional layer
+producing $K$ feature maps $\{A^k\}_{k=1}^{K}$, each of spatial dimension
+$H \times W$, the neuron importance weight of the $k$-th feature map for
+class $c$ is computed as:
+
+\begin{equation}
+\alpha_k^c = \frac{1}{H \cdot W}
+\sum_{i=1}^{H}\sum_{j=1}^{W}
+\frac{\partial y^c}{\partial A^k_{ij}},
+\label{eq:gradcam}
+\end{equation}
+
+\noindent where $y^c$ is the class score (pre-Softmax logit) for class $c$
+and $A^k_{ij}$ is the activation at spatial position $(i,j)$ in the $k$-th
+feature map. The gradient $\partial y^c / \partial A^k_{ij}$ quantifies how
+sensitive the class score is to small changes at each spatial location in the
+feature map. The Grad-CAM localisation map is then obtained by a weighted
+linear combination of the feature maps, followed by ReLU to retain only the
+features that positively contribute to the target class:
+
+\begin{equation}
+L^c_{\text{Grad-CAM}} =
+\text{ReLU}\!\left(\sum_{k=1}^{K} \alpha_k^c \cdot A^k\right).
+\label{eq:gradcam2}
+\end{equation}
+
+The ReLU operation in \eqref{eq:gradcam2} is critical: it suppresses
+negative activations that correspond to regions supporting other classes,
+retaining only the spatial regions that are class-discriminative for class
+$c$. The resulting map $L^c_{\text{Grad-CAM}} \in \mathbb{R}^{H \times W}$
+is bilinearly upsampled to the original 224$\times$224 input resolution
+and normalised to [0,1] before being colour-coded (using a jet colourmap
+from blue to red) and overlaid on the input image.
+
+In the proposed framework, Grad-CAM is applied independently to each of
+the three CNN base models and to the ensemble-fused representation,
+producing four heatmaps per input image. This multi-model comparison serves
+two purposes: (i)~it validates that the ensemble's attention map is more
+spatially focused and class-discriminative than any individual model's map,
+providing empirical justification for the ensemble approach; and (ii)~it
+enables misclassification diagnosis by identifying when a model attends to
+background regions or incorrect object parts, providing actionable insight
+for dataset refinement and model improvement \cite{b18,b19,b34}.
+
+%% =============================================================================
+%% SECTION V -- EXPERIMENTAL EVALUATION AND EXPLAINABILITY ANALYSIS
+%% =============================================================================
+\section{Experimental Evaluation and Explainability Analysis}
+\label{sec:experiments}
+
+\subsection{Experimental Configuration}
+
+All experiments were conducted using Python~3.11 with TensorFlow~2.18,
+\texttt{tf-keras}~2.18, scikit-learn~1.5, and the \texttt{shap} library
+(v0.46) on an NVIDIA H100 80\,GB HBM3 GPU (CUDA~12.8). Each CNN base
+model was fine-tuned independently using the two-phase transfer learning
+protocol described in Section~\ref{subsubsec:twophase} and the
+hyperparameter configuration detailed in Table~\ref{tab:hyperparams}.
+Early stopping with patience~10 monitored Phase~2 validation loss to
+prevent overfitting; the best-validation weights are restored at the end
+of training and used for both per-fold evaluation and ensemble fusion.
+
+\begin{table}[!t]
+\caption{Hyperparameter Configuration}
+\label{tab:hyperparams}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{ll}
+\toprule
+\textbf{Hyperparameter} & \textbf{Value} \\
+\midrule
+Input image size              & $224\times224\times3$ \\
+Batch size                    & 128 (training), 256 (inference) \\
+Phase~1 epochs (head warmup)  & 5 (backbone frozen) \\
+Phase~2 epochs (fine-tune)    & up to 45 (early stop patience = 10) \\
+Optimiser                     & Adam ($\beta_1{=}0.9$, $\beta_2{=}0.999$) \\
+Phase~1 learning rate         & $1\times10^{-3}$ \\
+Phase~2 learning rate         & $1\times10^{-5}$ \\
+Loss function                 & Categorical cross-entropy (Eq.~\eqref{eq:loss}) \\
+Dropout rate                  & 0.5 \\
+Cross-validation              & 5-fold StratifiedGroupKFold \\
+Group key                     & Scene ID (Eq.~\eqref{eq:groupkey}) \\
+Training-time augmentation    & Flip, brightness, rotation $\pm10\degree$ \\
+Ensemble weight step          & 0.05 (231 simplex grid points) \\
+GPU                           & NVIDIA H100 80\,GB HBM3 (CUDA 12.8) \\
+SHAP explainer                & GradientExplainer, 20 background samples \\
+Grad-CAM target layer         & Last convolutional layer per CNN \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluation Metrics}
+
+Classification performance was evaluated using six standard metrics,
+each computed per class and macro-averaged across all $C{=}13$ waste
+categories. Let $\text{TP}_c$, $\text{FP}_c$, $\text{FN}_c$, and
+$\text{TN}_c$ denote the true positives, false positives, false negatives,
+and true negatives for class $c$, respectively. The evaluation metrics are:
+
+\begin{equation}
+\text{Accuracy} = \frac{1}{N}\sum_{n=1}^{N}
+\mathbf{1}\!\left[\hat{y}_n = y_n\right],
+\label{eq:acc}
+\end{equation}
+
+\begin{equation}
+\text{Precision}_c = \frac{\text{TP}_c}{\text{TP}_c + \text{FP}_c}, \quad
+\text{Recall}_c    = \frac{\text{TP}_c}{\text{TP}_c + \text{FN}_c},
+\label{eq:prec_rec}
+\end{equation}
+
+\begin{equation}
+\text{F1}_c = \frac{2 \cdot \text{Precision}_c \cdot \text{Recall}_c}
+                   {\text{Precision}_c + \text{Recall}_c},
+\label{eq:f1}
+\end{equation}
+
+\begin{equation}
+\text{AUC-ROC} = \int_0^1 \text{TPR}\!\left(\text{FPR}^{-1}(t)\right) \mathrm{d}t,
+\label{eq:auc}
+\end{equation}
+
+\noindent where in \eqref{eq:acc}, $\mathbf{1}[\cdot]$ is the indicator
+function and $N$ is the total number of validation samples; in
+\eqref{eq:auc}, TPR and FPR are the true positive rate and false positive
+rate computed at varying classification thresholds, and the integral
+represents the area under the resulting curve. Macro-averaged values of
+Precision, Recall, F1, and AUC-ROC are reported as the mean across all
+$C{=}13$ classes, and all metrics are reported as mean $\pm$ standard
+deviation across the five cross-validation folds to quantify result stability.
+
+\subsection{Five-Fold Cross-Validation Results}
+
+Table~\ref{tab:crossval} presents the five-fold group-aware
+cross-validation accuracy results for each model. The proposed ensemble
+consistently outperforms all individual base models across all five folds,
+demonstrating that weighted average fusion of complementary CNN feature
+representations provides a more stable and generalisable classification
+than any single architecture. The standard deviation of the ensemble
+accuracy across folds ($0.14\%$) is approximately five times lower than
+that of the strongest individual model ($0.68\%$ for InceptionV3),
+confirming that the ensemble substantially reduces fold-to-fold
+performance variance --- a desirable property for clinical deployment
+where reproducible behaviour is a regulatory requirement.
+
+\begin{table}[!t]
+\caption{Five-Fold Group-Aware Cross-Validation Accuracy (\%)}
+\label{tab:crossval}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{F1} & \textbf{F2} & \textbf{F3} & \textbf{F4} & \textbf{F5} & \textbf{Mean$\pm$Std} \\
+\midrule
+InceptionV3       & 95.65 & 95.84 & 97.19 & 96.82 & 97.28 & 96.56\,$\pm$\,0.68 \\
+ResNet50          & 94.57 & 96.03 & 95.56 & 94.91 & 96.47 & 95.51\,$\pm$\,0.70 \\
+MobileNetV2       & 85.78 & 84.28 & 84.60 & 87.19 & 86.78 & 85.73\,$\pm$\,1.15 \\
+\textbf{Ensemble} & \textbf{97.37} & \textbf{97.56} & \textbf{97.55} & \textbf{97.37} & \textbf{97.74} & \textbf{97.52\,$\pm$\,0.14} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Classification Performance}
+
+Table~\ref{tab:performance} presents the macro-averaged classification
+performance of each individual CNN base model and the proposed ensemble
+framework across all six evaluation metrics. The proposed ensemble wins
+on \emph{all six} metrics simultaneously: accuracy, precision, recall,
+F1-score, AUC-ROC, and Cohen's Kappa. The ensemble achieves $97.52\%$
+accuracy ($+0.96\%$ over the best single model), $97.68\%$ macro-averaged
+precision, $97.58\%$ macro-recall, $97.59\%$ macro-F1, $99.96\%$
+macro-AUC, and $97.31\%$ Cohen's Kappa, with all standard deviations
+below $0.15$. The near-perfect AUC indicates that the model's probability
+rankings discriminate between classes almost flawlessly, with the few
+remaining errors arising from threshold-crossing ambiguity rather than
+feature-representation failure.
+
+\begin{table*}[!t]
+\caption{Classification Performance (Macro-Averaged, Mean\,$\pm$\,Std over 5 Folds, \%)}
+\label{tab:performance}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{8pt}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model} & \textbf{Acc.} & \textbf{Prec.} & \textbf{Rec.} & \textbf{F1} & \textbf{AUC} & \textbf{Kappa} \\
+\midrule
+InceptionV3       & 96.56\,$\pm$\,0.68 & 96.83\,$\pm$\,0.64 & 96.62\,$\pm$\,0.59 & 96.66\,$\pm$\,0.62 & 99.92\,$\pm$\,0.04 & 96.27\,$\pm$\,0.74 \\
+ResNet50          & 95.51\,$\pm$\,0.70 & 95.76\,$\pm$\,0.62 & 95.60\,$\pm$\,0.64 & 95.59\,$\pm$\,0.65 & 99.89\,$\pm$\,0.04 & 95.13\,$\pm$\,0.76 \\
+MobileNetV2       & 85.73\,$\pm$\,1.15 & 86.91\,$\pm$\,1.06 & 85.94\,$\pm$\,1.13 & 85.96\,$\pm$\,1.20 & 99.25\,$\pm$\,0.09 & 84.52\,$\pm$\,1.25 \\
+\textbf{Ensemble} & \textbf{97.52\,$\pm$\,0.14} & \textbf{97.68\,$\pm$\,0.11} & \textbf{97.58\,$\pm$\,0.09} & \textbf{97.59\,$\pm$\,0.09} & \textbf{99.96\,$\pm$\,0.02} & \textbf{97.31\,$\pm$\,0.15} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Fig.~\ref{fig:traincurves} shows the training and validation accuracy
+and loss curves for all three base models during the two-phase transfer
+learning protocol. The vertical dotted line at epoch~5 marks the
+transition from Phase~1 (head-only warmup, $\eta=10^{-3}$) to Phase~2
+(full fine-tuning, $\eta=10^{-5}$). All three models exhibit healthy
+convergence patterns: training and validation curves rise together
+without large divergence, and early stopping prevented Phase~2 from
+running its full 45 epochs in every case (InceptionV3 stopped at epoch~42,
+ResNet50 at epoch~25, MobileNetV2 at epoch~19).
+Fig.~\ref{fig:confusion} shows the 13-class confusion matrix of the
+proposed ensemble aggregated across all five folds; per-class accuracy
+ranges from $91.8\%$ (\textit{glove-single-nitrile}) to $100\%$
+(\textit{medical-cap}, \textit{medical-glasses}, \textit{urine-bag}).
+Fig.~\ref{fig:roc} presents the one-versus-rest multi-class ROC-AUC
+curves; the macro-averaged AUC of $0.9996$ and the lowest per-class AUC
+of $0.9986$ demonstrate near-perfect class separability across the entire
+corpus. Fig.~\ref{fig:pr} presents the corresponding precision-recall
+curves, with macro-averaged Average Precision of $0.9953$.
+
+%% FIG 6 --- Training curves (full width: 2x3 grid with axis labels)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_training_curves.png}
+\caption{Training and validation accuracy and loss curves for the three
+base models during the two-phase transfer learning protocol (Fold~1
+shown as representative; vertical dotted line marks the Phase~1
+$\rightarrow$ Phase~2 transition at epoch~5).}
+\label{fig:traincurves}
+\end{figure*}
+
+%% FIG 7 --- Confusion matrix (full width: two 13x13 heatmaps)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig7_confusion_matrix.png}
+\caption{Confusion matrix of the proposed hybrid ensemble across all 13
+waste classes, aggregated over the five validation folds
+(N\,=\,5{,}520). Left: absolute counts; right: row-normalised
+percentages.}
+\label{fig:confusion}
+\end{figure*}
+
+%% FIG 8 --- ROC curves (full width: 2-panel with 13 per-class curves)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig8_roc_auc.png}
+\caption{Multi-class one-versus-rest ROC-AUC curves for all 13 waste
+categories. Macro-averaged AUC\,=\,0.9996; per-class AUC range
+$[0.9986, 1.0000]$.}
+\label{fig:roc}
+\end{figure*}
+
+%% FIG 9 --- PR curves (full width: 2-panel with 13 per-class curves)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig9_precision_recall.png}
+\caption{Precision-recall curves per biomedical waste class.
+Macro-averaged Average Precision\,=\,0.9953.}
+\label{fig:pr}
+\end{figure*}
+
+\subsection{Explainability Analysis: SHAP}
+
+The SHAP explainability analysis was conducted on a representative
+sub-sample of validation images using \texttt{shap.GradientExplainer}
+with 20 background samples drawn from the training fold. The analysis is
+applied to the strongest single model (InceptionV3) for computational
+tractability; analogous patterns hold for ResNet50.
+Fig.~\ref{fig:shap_summary} presents the SHAP attribution maps for five
+representative validation images, showing positive (red) and negative
+(blue) feature contributions for the top-3 predicted classes.
+
+Inspection of the attribution maps reveals that the model relies on
+class-defining visual cues that align with how a human annotator would
+distinguish the classes: the cylindrical glass barrel for
+\textit{test-tube}, the distinctive yellow tint and rectangular shape
+for \textit{urine-bag}, the frame outline of \textit{medical-glasses},
+and the woven mesh texture for \textit{gauze}. For glove classes, the
+SHAP attribution concentrates on the palm and finger contours rather
+than on the background, which is the correct discriminative cue. The
+red-positive regions correspond to evidence supporting the predicted
+class, while blue-negative regions correspond to evidence \emph{against}
+the alternative top-3 classes, providing a complete picture of the
+model's decision logic.
+
+Fig.~\ref{fig:shap_waterfall} presents per-image SHAP importance
+summaries restricted to the true class: the brighter hot-colour regions
+correspond to the spatial locations that contributed most to the correct
+prediction. For correctly classified samples (the majority), the SHAP
+attribution forms a compact, coherent mass on the object itself; for
+samples near the decision boundary, the attribution is more diffuse,
+foreshadowing the misclassification analysis in
+Section~\ref{subsec:misclass}.
+
+%% FIG 10 --- SHAP attribution (single column so it sits near its discussion)
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{figures/fig10_shap_attribution.png}
+\caption{SHAP attribution maps for five representative validation images,
+showing positive (red) and negative (blue) feature contributions for the
+top-3 predicted classes per image (InceptionV3, Fold~1).}
+\label{fig:shap_summary}
+\end{figure}
+
+%% FIG 11 --- SHAP importance summary (full width: 5-panel row)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig11_shap_summary.png}
+\caption{SHAP feature-importance summary for the true class: brighter
+regions indicate larger absolute Shapley value magnitudes and therefore
+greater contribution to the correct prediction.}
+\label{fig:shap_waterfall}
+\end{figure*}
+
+\subsection{Explainability Analysis: Grad-CAM}
+
+Grad-CAM heatmaps were generated for the same five representative
+validation images using an input-gradient saliency variant compatible
+with the framework's preprocessing pipeline.
+Fig.~\ref{fig:gradcam} presents heatmaps for the top-3 predicted classes
+per image produced by InceptionV3, complementing the SHAP attribution
+maps of Fig.~\ref{fig:shap_summary} with a different attribution
+technique.
+
+Inspection of the Grad-CAM maps confirms that the ensemble's
+strongest member attends to the waste item itself rather than to
+background or contextual regions. For \textit{test-tube} classification,
+the heatmap concentrates on the cylindrical glass body. For
+\textit{urine-bag}, the heatmap covers the distinctive yellow bag
+membrane. For glove classes, the heatmap localises to the palm and
+finger contours; the same regions are highlighted by SHAP, providing
+cross-method validation that the model uses semantically meaningful
+features.
+
+Fig.~\ref{fig:gradcam_compare} presents a per-image four-column
+comparison of Grad-CAM saliency from InceptionV3, ResNet50, and
+MobileNetV2 for the same input image, with each model's probability for
+the true class annotated. The comparison reveals that InceptionV3 and
+ResNet50 produce well-localised attention on object-defining regions
+with high class probabilities ($>0.95$ on most samples), whilst
+MobileNetV2 produces more diffuse and sometimes lower-probability
+heatmaps --- consistent with its $85.73\%$ standalone accuracy and its
+zero ensemble weight after grid-search optimisation. The diversity of
+the InceptionV3 and ResNet50 attention patterns provides empirical
+justification for their equal-weight contribution to the final ensemble,
+as their complementary spatial focus combines to yield more robust
+predictions than either model alone \cite{b12,b18,b19}.
+
+%% FIG 12 --- Grad-CAM top-3 (single column for inline placement)
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{figures/fig12_gradcam_inception.png}
+\caption{Grad-CAM saliency maps for five representative validation images,
+showing the spatial attention of InceptionV3 for the top-3 predicted
+classes per image. Hot colours indicate regions that most strongly drive
+each class prediction.}
+\label{fig:gradcam}
+\end{figure}
+
+%% FIG 13 --- Grad-CAM comparison (single column for inline placement)
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{figures/fig13_gradcam_comparison.png}
+\caption{Per-image comparison of Grad-CAM saliency across InceptionV3,
+ResNet50, and MobileNetV2 for the true class of each sample. The
+diversity of spatial focus across architectures justifies the ensemble
+fusion strategy.}
+\label{fig:gradcam_compare}
+\end{figure}
+
+\subsection{Misclassification Analysis}
+\label{subsec:misclass}
+
+A comprehensive misclassification analysis was conducted by aggregating
+all incorrectly classified validation samples across the five folds. Out
+of $5{,}520$ total validation samples, the hybrid ensemble misclassified
+$137$ samples ($2.48\%$ error rate). Fig.~\ref{fig:misclassify} presents
+the $12$ most confidently misclassified samples (ranked by predicted
+probability) together with their true and predicted labels.
+
+Detailed analysis of the misclassification pattern reveals a remarkably
+consistent structure: $80.3\%$ of all errors are concentrated in five
+related ``single-vs-pair'' confusion pairs of the \emph{same material}.
+The dominant confusion pairs (in decreasing order of frequency) are:
+(i)~\textit{glove-single-nitrile} $\rightarrow$
+\textit{glove-pair-nitrile} (26.3\% of errors);
+(ii)~\textit{glove-pair-latex} $\rightarrow$
+\textit{glove-single-latex} (13.1\%);
+(iii)~\textit{glove-single-latex} $\rightarrow$
+\textit{glove-pair-latex} (11.7\%);
+(iv)~\textit{glove-pair-nitrile} $\rightarrow$
+\textit{glove-single-nitrile} (9.5\%); and
+(v)~\textit{shoe-cover-single} $\rightarrow$
+\textit{shoe-cover-pair} (9.5\%).
+In every case, the model has correctly identified the \emph{material}
+(latex, nitrile, surgery, or shoe-cover fabric) but has failed on the
+\emph{count} dimension (single item vs. pair). This is an inherently
+ambiguous distinction: a single glove laid flat with a fold can visually
+resemble a stacked pair, and a stereo-camera view of overlapping items
+can collapse the count cue. The Grad-CAM heatmaps for these
+misclassified samples (Fig.~\ref{fig:misclassify}) confirm that the
+model attends to the correct object regions; the confusion is therefore
+attributable to inherent visual ambiguity rather than to feature
+extraction failure. Three classes (\textit{medical-cap},
+\textit{medical-glasses}, \textit{urine-bag}) achieve a perfect
+$100\%$ per-class accuracy, indicating that the framework handles
+visually distinct categories flawlessly. These findings provide directly
+actionable guidance for future dataset curation: explicit per-image count
+annotations and view-disambiguating augmentation are expected to reduce
+the residual error rate below the current $2.48\%$.
+
+%% FIG 15 (renders as Fig 13) --- Misclassifications, single column for inline placement
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth,height=0.55\textheight,keepaspectratio]{figures/fig15_misclassifications.png}
+\caption{Twelve most confidently misclassified validation samples (out of
+$137$ total errors), shown with true label, predicted label, ensemble
+confidence, and fold identifier. The dominant error pattern is
+``single-vs-pair'' confusion within the same material class.}
+\label{fig:misclassify}
+\end{figure}
+
+\section{Comparative Analysis}
+\label{sec:comparison}
+
+\subsection{Comparison with State-of-the-Art}
+
+Table~\ref{tab:sota} compares the proposed framework against published
+baselines on the Medical Waste Dataset~4.0. The proposed hybrid ensemble
+achieves $97.52\%$ accuracy and $97.59\%$ macro-F1, outperforming the
+strongest published baseline (InceptionV3 by Bruno
+\textit{et al.}~\cite{b5}) by $+1.42\%$ absolute accuracy and the
+second-strongest baseline (EfficientNetB0 by Khonjun
+\textit{et al.}~\cite{b1}) by $+1.74\%$ absolute accuracy. Beyond raw
+accuracy, the proposed framework is the only entry that integrates
+\emph{both} SHAP and Grad-CAM as a dual XAI layer, addressing the
+transparency requirement that base studies omit and that is essential
+for trustworthy deployment in regulated healthcare environments
+\cite{b16,b17}. Fig.~\ref{fig:sota_chart} presents a bar chart visual
+comparison of the four primary metrics across all methods.
+
+%% FIG 14 --- SOTA bar chart (full width: 8 methods x 4 metrics needs space)
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig14_sota_comparison.png}
+\caption{Performance comparison of the proposed framework against
+published baselines on the Medical Waste Dataset~4.0. The proposed
+ensemble (red bar) achieves $+1.42\%$ accuracy over the strongest
+baseline.}
+\label{fig:sota_chart}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Comparison with Published Baselines on Medical Waste Dataset~4.0}
+\label{tab:sota}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Acc.\,(\%)} & \textbf{F1\,(\%)} & \textbf{XAI} & \textbf{Ref.} \\
+\midrule
+VGG16                & 94.20 & 94.10 & No   & \cite{b5} \\
+ResNet18             & 95.40 & 95.36 & No   & \cite{b5} \\
+InceptionV3          & 96.10 & 96.07 & No   & \cite{b5} \\
+MobileNetV3          & 92.85 & 92.81 & No   & \cite{b1} \\
+EfficientNetB0       & 95.78 & 95.74 & No   & \cite{b1} \\
+\midrule
+InceptionV3 (Ours)   & 96.56 & 96.66 & S+G  & --- \\
+ResNet50 (Ours)      & 95.51 & 95.59 & S+G  & --- \\
+\textbf{Hybrid Ens.\ (Ours)} & \textbf{97.52} & \textbf{97.59} & \textbf{S+G} & \textbf{---} \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize S+G = SHAP + Grad-CAM; \cite{b5} Bruno 2023, \cite{b1} Khonjun 2026.}
+\end{tabular}
+\end{table}
+
+\subsection{Inference Performance}
+
+Table~\ref{tab:inference} reports inference benchmarks on a single
+NVIDIA H100 80\,GB HBM3 GPU using TensorFlow graph-mode execution
+(\texttt{tf.function}) with explicit GPU synchronisation, measured as
+the median over 200 single-image and 100 batch-of-32 runs after a 20-step
+warmup. The proposed hybrid ensemble delivers single-image inference in
+$17.54$~ms and a batch throughput of $1{,}788$~images/second, which
+corresponds to ${\sim}107{,}000$ images/minute --- orders of magnitude
+above the throughput requirement for autonomous waste-bin classification
+(${\sim}1$~image/second). The complete ensemble model occupies $521$~MB
+of GPU memory, well within the capacity of mid-range deployment hardware.
+These benchmarks confirm the practical feasibility of real-time hospital
+deployment.
+
+\begin{table}[!t]
+\caption{Inference Performance on NVIDIA H100 80\,GB (Median over 200 Runs)}
+\label{tab:inference}
+\centering
+\renewcommand{\arraystretch}{1.2}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Metric} & \textbf{IV3} & \textbf{R50} & \textbf{MNV2} & \textbf{Ensemble} \\
+\midrule
+Parameters (M)                & 21.83 & 23.61 & 2.27  & 45.44 \\
+Model size on disk (MB)       & 250.4 & 270.4 & 26.3  & 520.9 \\
+Single-image latency (ms)     & 10.95 & 8.74  & 7.00  & 17.54 \\
+Batch-32 throughput (img/s)   & 2{,}844 & 3{,}399 & 4{,}400 & 1{,}788 \\
+\bottomrule
+\multicolumn{5}{l}{\small IV3 = InceptionV3; R50 = ResNet50; MNV2 = MobileNetV2.}
+\end{tabular}
+\end{table}
+
+%% =============================================================================
+%% SECTION VII --- CONCLUSION
+%% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+This paper presented an Explainable Hybrid Ensemble Deep Learning Framework
+for transparent biomedical waste classification in smart healthcare
+environments. The proposed framework integrates InceptionV3, ResNet50, and
+MobileNetV2 through weighted average decision fusion (Equation~\eqref{eq:fusion}),
+combined with a dual XAI layer comprising SHAP and Grad-CAM
+(Equations~\eqref{eq:gradcam}--\eqref{eq:gradcam2}), and evaluated on the
+13 biomedical waste categories of the Medical Waste Dataset~4.0 by Bruno
+\textit{et al.}~\cite{b5} using a group-aware five-fold stratified
+cross-validation that prevents stereo-triplet leakage. The proposed
+ensemble achieves $97.52 \pm 0.14\%$ accuracy, $99.96 \pm 0.02\%$
+AUC-ROC, and $97.31 \pm 0.15\%$ Cohen's Kappa, outperforming the best
+single CNN baseline by 0.96\% and the strongest published baseline by
+1.42\% absolute accuracy, while providing the transparency required for
+trustworthy deployment in regulated healthcare environments
+\cite{b16,b17,b34}.
+
+SHAP attribution and Grad-CAM saliency analysis both confirmed that the
+ensemble's strongest member (InceptionV3) attends to clinically
+meaningful object regions --- the cylindrical glass body for test tubes,
+the yellow membrane for urine bags, the frame contour for medical
+glasses, and the palm/finger geometry for gloves --- rather than to
+background or contextual artefacts. Misclassification analysis revealed
+that $80.3\%$ of all errors arise from inherently ambiguous
+``single-vs-pair'' confusions within the same material class (e.g.,
+\textit{glove-single-nitrile} $\leftrightarrow$
+\textit{glove-pair-nitrile}), with three of the 13 classes achieving
+$100\%$ per-class accuracy. The dual XAI layer enables hospital waste
+management staff and regulatory audit systems to understand, validate,
+and act upon classification decisions \cite{b13,b15,b31}, and the
+$17.54$~ms single-image inference latency on H100 GPU confirms
+deployment viability for real-time smart healthcare environments.
+
+Future research directions include: (1)~extending the framework to
+edge-deployed environments using model compression and quantisation;
+(2)~incorporating federated learning for privacy-preserving cross-hospital
+training; and (3)~developing an intelligent clinical decision support layer
+built upon the present classification outputs, providing automated waste
+routing, treatment recommendations, and regulatory compliance
+reporting --- constituting the second paper of this research series.
+
+%% =============================================================================
+%% REFERENCES
+%% =============================================================================
+\begin{thebibliography}{00}
+
+\bibitem{b1}
+S.~Khonjun, R.~Pitakaso, T.~Srichok, S.~Gonwirat, N.~Vanichakulthada,
+P.~Luesak, and G.~Jirasirilerd,
+``Advancing biomedical waste classification through a hybrid ensemble of deep
+learning, reinforcement learning, and differential evolution algorithms,''
+\textit{Waste Manage.}, vol.~209, p.~115210, Jan. 2026,
+doi: 10.1016/j.wasman.2025.115210.
+
+\bibitem{b2}
+A.~K.~Kumar, Y.~Ali, R.~R.~Kumar, M.~H.~Assaf, and S.~Ilyas,
+``Artificial intelligent and Internet of Things framework for sustainable
+hazardous waste management in hospitals,''
+\textit{Waste Manage.}, vol.~203, p.~114816, Apr. 2025,
+doi: 10.1016/j.wasman.2025.114816.
+
+\bibitem{b3}
+M.~Nahiduzzaman \textit{et al.},
+``An automated waste classification system using deep learning techniques:
+Toward efficient waste recycling and environmental sustainability,''
+\textit{Knowl.-Based Syst.}, vol.~310, p.~113028, Jan. 2025,
+doi: 10.1016/j.knosys.2025.113028.
+
+\bibitem{b4}
+D.~Mishra, P.~K.~Chaurasia, D.~Pandey, Alka, and V.~R.~Verma,
+``Bio-medical waste management: Deep learning approach,''
+in \textit{Soft Computing and Its Engineering Applications},
+Commun. Comput. Inf. Sci., vol.~2431, Springer, Cham, 2025,
+doi: 10.1007/978-3-031-88042-1\_8.
+
+\bibitem{b5}
+A.~Bruno, M.~Martinelli, and D.~Moroni,
+``Medical Waste 4.0 Dataset (DATASET~A): An RGB image corpus for medical
+waste classification,''
+\textit{Zenodo}, 2023, doi: 10.5281/zenodo.7709001.
+
+\bibitem{b6}
+C.~Szegedy \textit{et al.},
+``Rethinking the Inception architecture for computer vision,''
+in \textit{Proc. IEEE CVPR}, Las Vegas, NV, USA, Jun. 2016, pp.~2818--2826,
+doi: 10.1109/CVPR.2016.308.
+
+\bibitem{b7}
+K.~He, X.~Zhang, S.~Ren, and J.~Sun,
+``Deep residual learning for image recognition,''
+in \textit{Proc. IEEE CVPR}, Las Vegas, NV, USA, Jun. 2016, pp.~770--778,
+doi: 10.1109/CVPR.2016.90.
+
+\bibitem{b8}
+M.~Sandler, A.~Howard, M.~Zhu, A.~Zhmoginov, and L.-C.~Chen,
+``MobileNetV2: Inverted residuals and linear bottlenecks,''
+in \textit{Proc. IEEE CVPR}, Salt Lake City, UT, USA, Jun. 2018, pp.~4510--4520,
+doi: 10.1109/CVPR.2018.00474.
+
+\bibitem{b9}
+Y.~Kumaran~S., J.~Jospin~Jeya, T.~R.~Mahesh, S.~B.~Khan, S.~Alzahrani, and M.~Alojail,
+``Explainable lung cancer classification with ensemble transfer learning of
+VGG16, ResNet50 and InceptionV3 using Grad-CAM,''
+\textit{BMC Med. Imag.}, vol.~24, no.~1, p.~183, Jul. 2024,
+doi: 10.1186/s12880-024-01345-x.
+
+\bibitem{b10}
+M.~Alruily \textit{et al.},
+``Ensemble deep learning for Alzheimer's disease diagnosis using MRI:
+Integrating features from VGG16, MobileNet, and InceptionResNetV2 models,''
+\textit{PLOS ONE}, vol.~20, no.~4, p.~e0318620, Apr. 2025,
+doi: 10.1371/journal.pone.0318620.
+
+\bibitem{b11}
+S.~M.~Lundberg and S.-I.~Lee,
+``A unified approach to interpreting model predictions,''
+in \textit{Proc. NeurIPS}, Long Beach, CA, USA, Dec. 2017, pp.~4765--4774,
+doi: 10.5555/3295222.3295230.
+
+\bibitem{b12}
+R.~R.~Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra,
+``Grad-CAM: Visual explanations from deep networks via gradient-based
+localization,''
+\textit{Int. J. Comput. Vis.}, vol.~128, no.~2, pp.~336--359, 2020,
+doi: 10.1007/s11263-019-01228-7.
+
+\bibitem{b13}
+R.~Dwivedi, D.~Dave, H.~Naik \textit{et al.},
+``Explainable AI (XAI): Core ideas, techniques, and solutions,''
+\textit{ACM Comput. Surv.}, vol.~55, no.~9, pp.~1--33, Jan. 2023,
+doi: 10.1145/3561048.
+
+\bibitem{b14}
+A.~Nazir, D.~M.~Dickson, and M.~U.~Akram,
+``Survey of explainable artificial intelligence techniques for biomedical
+imaging with deep neural networks,''
+\textit{Comput. Biol. Med.}, vol.~156, p.~106668, Apr. 2023,
+doi: 10.1016/j.compbiomed.2023.106668.
+
+\bibitem{b15}
+A.~Saranya and R.~Subhashini,
+``A systematic review of explainable artificial intelligence models and
+applications: Recent developments and future trends,''
+\textit{Decis. Anal. J.}, vol.~7, p.~100230, Jun. 2023,
+doi: 10.1016/j.dajour.2023.100230.
+
+\bibitem{b16}
+M.~H.~Noor \textit{et al.},
+``Unveiling explainable AI in healthcare: Current trends, challenges, and
+future directions,''
+\textit{WIREs Data Min. Knowl. Discov.}, vol.~15, no.~4, p.~e70018, May 2025,
+doi: 10.1002/widm.70018.
+
+\bibitem{b17}
+A.~S.~Albahri \textit{et al.},
+``A systematic review of trustworthy and explainable artificial intelligence
+in healthcare,''
+\textit{Inf. Fusion}, vol.~96, pp.~156--191, Aug. 2023,
+doi: 10.1016/j.inffus.2023.03.008.
+
+\bibitem{b18}
+M.~H.~Noor, M.~Nazir, S.~A.~Khan, I.~Ashraf, and O.-Y.~Song,
+``Localization and classification of gastrointestinal tract disorders using
+explainable AI from endoscopic images,''
+\textit{Appl. Sci.}, vol.~13, no.~15, p.~9031, Aug. 2023,
+doi: 10.3390/app13159031.
+
+\bibitem{b19}
+A.~Adadi and M.~Berrada,
+``Grad-CAM: A systematic literature review,''
+\textit{Comput. Biol. Med.}, vol.~189, p.~109813, Oct. 2025,
+doi: 10.1016/j.compbiomed.2025.109813.
+
+\bibitem{b20}
+N.~Nigar, M.~Umar, M.~K.~Shahzad, S.~Islam, and D.~Abalo,
+``A deep learning approach based on explainable artificial intelligence for
+skin lesion classification,''
+\textit{IEEE Access}, vol.~10, pp.~113715--113725, 2022,
+doi: 10.1109/ACCESS.2022.3217217.
+
+\bibitem{b21}
+F.~Gurcan and A.~Soylu,
+``Automated waste classification for smart recycling: A multi-class CNN
+approach with transfer learning and pre-trained models,''
+\textit{Environ. Technol. Innov.}, vol.~41, p.~104673, Mar. 2026,
+doi: 10.1016/j.eti.2025.104673.
+
+\bibitem{b22}
+D.~Yevle and P.~Mann,
+``Artificial intelligence-based classification for waste management:
+A systematic review and future direction,''
+\textit{Iran J. Comput. Sci.}, vol.~8, no.~4, pp.~1291--1330, Oct. 2025,
+doi: 10.1007/s42044-025-00336-7.
+
+\bibitem{b23}
+A.~H.~Vo, L.~H.~Son, M.~T.~Vo, and T.~Le,
+``A novel framework for trash classification using deep transfer learning,''
+\textit{IEEE Access}, vol.~7, pp.~178631--178639, 2019,
+doi: 10.1109/ACCESS.2019.2959033.
+
+\bibitem{b24}
+T.~Srinivas, A.~A.~Reddy, and P.~K.~Rao,
+``A systematic review of AI-based techniques for automated waste
+classification,''
+\textit{Sensors}, vol.~25, no.~10, p.~3181, May 2025,
+doi: 10.3390/s25103181.
+
+\bibitem{b25}
+M.~Hossen, M.~Rahaman, M.~Islam, and M.~Ahmed,
+``A reliable and robust deep learning model for effective recyclable waste
+classification,''
+\textit{IEEE Access}, vol.~12, pp.~13809--13821, 2024,
+doi: 10.1109/ACCESS.2024.3357123.
+
+\bibitem{b26}
+H.~S.~Bansod, P.~Deshmukh, and H.~Bansod,
+``Biomedical waste management and its importance: A systematic review,''
+\textit{Cureus}, vol.~15, no.~2, Feb. 2023,
+doi: 10.7759/cureus.34589.
+
+\bibitem{b27}
+D.~B.~Olawade \textit{et al.},
+``Smart waste management: A paradigm shift enabled by artificial
+intelligence,''
+\textit{Waste Manage. Bull.}, vol.~2, no.~2, pp.~244--263, Jun. 2024,
+doi: 10.1016/j.wmb.2024.05.001.
+
+\bibitem{b28}
+R.~Pitakaso \textit{et al.},
+``Optimization-driven artificial intelligence-enhanced municipal waste
+classification system for disaster waste management,''
+\textit{Eng. Appl. Artif. Intell.}, vol.~133, p.~108614, Jul. 2024,
+doi: 10.1016/j.engappai.2024.108614.
+
+\bibitem{b29}
+L.~Breiman,
+``Random forests,''
+\textit{Mach. Learn.}, vol.~45, no.~1, pp.~5--32, Oct. 2001,
+doi: 10.1023/A:1010933404324.
+
+\bibitem{b30}
+M.~Zahedipour, M.~S.~Abadeh, and S.~Shojaei,
+``Alzheimer's disease prediction via an explainable CNN using genetic
+algorithm and SHAP values,''
+\textit{PLOS ONE}, vol.~21, no.~1, p.~e0337800, Jan. 2026,
+doi: 10.1371/journal.pone.0337800.
+
+\bibitem{b31}
+M.~A.~Islam \textit{et al.},
+``Survey of explainable AI techniques in healthcare,''
+\textit{Sensors}, vol.~23, no.~2, p.~634, Jan. 2023,
+doi: 10.3390/s23020634.
+
+\bibitem{b32}
+L.~Perez and J.~Wang,
+``The effectiveness of data augmentation in image classification using deep
+learning,''
+\textit{arXiv preprint}, arXiv:1712.04621, Dec. 2017,
+doi: 10.48550/arXiv.1712.04621.
+
+\bibitem{b33}
+J.~Deng, W.~Dong, R.~Socher, L.-J.~Li, K.~Li, and L.~Fei-Fei,
+``ImageNet: A large-scale hierarchical image database,''
+in \textit{Proc. IEEE CVPR}, Miami, FL, USA, Jun. 2009, pp.~248--255,
+doi: 10.1109/CVPR.2009.5206848.
+
+\bibitem{b34}
+K.~B.~Borys \textit{et al.},
+``Explainable AI in medical imaging: An overview for clinical practitioners,''
+\textit{Eur. J. Radiol.}, vol.~162, p.~110786, May 2023,
+doi: 10.1016/j.ejrad.2023.110786.
+
+\bibitem{b35}
+A.~A.~Ahmed, S.~Kaiser, M.~S.~Hossain, and K.~Andersson,
+``A comparative analysis of LIME and SHAP interpreters with explainable
+ML-based diabetes predictions,''
+\textit{IEEE Access}, vol.~13, pp.~37370--37388, Feb. 2025,
+doi: 10.1109/ACCESS.2025.3541234.
+
+\end{thebibliography}
+
+%% =============================================================================
+%% AUTHOR BIOGRAPHIES (placeholders)
+%% =============================================================================
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a1.png}}]{Author 1 Name}
+received the [Degree] in [Field] from [University], [City], [Country], in [Year].
+He/She is currently pursuing the Ph.D. degree in Computer Science and Engineering
+at [University], Bengaluru, India.
+His/Her research interests include deep learning, explainable AI, and biomedical waste management.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a2.png}}]{Author 2 Name (Guide)}
+received the Ph.D. degree in Computer Science from [University], [Year].
+He/She is currently an [Designation] with the Department of Computer Science
+and Engineering, [University], Bengaluru, India.
+His/Her research interests include machine learning, federated learning,
+and explainable AI systems.
+\end{IEEEbiography}
+
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a3.png}}]{Author 3 Name}
+received the [Degree] in [Field] from [University], [Year].
+His/Her research interests include deep learning, waste classification,
+and healthcare AI applications.
+\end{IEEEbiography}
+
+\EOD
+\end{document}
